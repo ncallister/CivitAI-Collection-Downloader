@@ -41,6 +41,14 @@ Content-Type: application/json
 
 # Endpoints
 
+## Me
+### GET /api/v1/me
+
+- **Endpoint URL:** `https://civitai.com`
+- **Query Parameters:** None
+- **Response Fields:**
+  - TODO
+
 ## Creators
 ### GET /api/v1/creators
 - **Endpoint URL:** `https://civitai.com/api/v1/creators`
@@ -187,6 +195,78 @@ Content-Type: application/json
 
 ---
 
+# TRPC API
+
+## Collections
+
+### GET /api/trpc/collection.getAllUser
+
+Request example:
+
+~~~
+GET https://civitai.com/api/trpc/collection.getAllUser?input={"json":{"permissions":["ADD","ADD_REVIEW","MANAGE"],"type":"Image","authed":true}}
+~~~
+
+Response:
+
+~~~js
+{
+  "result":
+  {
+    "data":
+    {
+      "json":
+      [
+				{
+					"id": 12345,
+					"name": "Collection 1 name",
+					"description": "",
+					"read": "Private",
+					"userId": 555555,
+					"write": "Private",
+					"imageId": null,
+					"type": "Image",
+					"isOwner": true,
+					"image": null,
+					"tags": []
+				},
+				{
+					"id": 54321,
+					"name": "Collection 2 name",
+					"description": "",
+					"read": "Private",
+					"userId": 55555,
+					"write": "Private",
+					"imageId": null,
+					"type": "Image",
+					"isOwner": true,
+					"image": null,
+					"tags": []
+				}
+      ],
+      "meta":
+      {
+        "values":
+        {
+					"0.image": [
+						"undefined"
+					],
+					"1.image": [
+						"undefined"
+					],
+        }
+      }
+    }
+  }
+}
+~~~
+
+### GET /api/trpc/collection.getById
+
+TODO: collection.getById
+
+
+
 # Notes
 - The download url uses a `content-disposition` header to set the filename correctly. Be sure to enable that header when fetching the download.
 - If the creator of the asset requires authentication, you will need an API Key to download it.
@@ -197,5 +277,8 @@ Content-Type: application/json
 
 # Additional Links
 - [REST API Reference](https://github.com/civitai/civitai/wiki/REST-API-Reference)
+- [GitHub Source](https://github.com/civitai/civitai)
 - [Guide to Downloading via API](https://education.civitai.com/civitais-guide-to-downloading-via-api/)
 - [Civitai Home](https://civitai.com/)
+- [Public REST API Reference](https://developer.civitai.com/docs/api/public-rest)
+- [FAQ (me API)](https://developer.civitai.com/docs/getting-started/faq)

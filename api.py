@@ -3,11 +3,23 @@ import json
 import logging
 import requests
 from urllib.parse import quote
+from typing import Optional
 
 from config import config
 
 logger = logging.getLogger(__name__)
 
+#region Collection
+class Collection :
+  def __init__(self, id, name):
+    self.id = id
+    self.name = name
+
+  def __str__(self):
+    return f"Collection(id={self.id}, name={self.name})"
+#endregion Collection
+
+#region CivitaiAPI
 class CivitaiAPI:
     """Client for interacting with CivitAI's TRPC API."""
     
@@ -24,6 +36,45 @@ class CivitaiAPI:
         else:
             # Simple authorization header, exactly like the original script
             self.headers = {'Authorization': 'Bearer ' + self.api_key}
+    
+    
+    def get_my_collections(self) -> Optional[list[Collection]]:
+        """Get a list of the current user's collections"""
+        logger.info("Fetching user's collections")
+        
+        # Create request data
+        request_data = {
+            "json":{
+                "permissions":["ADD","ADD_REVIEW","MANAGE"],
+                "type":"Image",
+                "authed":True
+            }
+        }
+        
+        # Encode parameters
+        encoded_input = quote(json.dumps(request_data, separators=(',', ':')))
+        url = f"{self.BASE_URL}/collection.getAllUser?input={encoded_input}"
+        
+        try:
+            # Make direct request with just the authorization header
+            response = requests.get(url, headers=self.headers)
+            response.raise_for_status()
+            result = response.json()
+            
+            collections = []
+            
+            for collection in result.get("result", {}).get("data", {}).get("json") :
+                if isinstance(collection, dict) and "id" in collection and "name" in collection :
+                    logger.debug(f"Found collection: {collection['name']} (ID: {collection['id']})")
+                    collections.append(Collection(collection["id"], collection["name"]))
+                else :
+                    logger.warning(f"Unexpected collection format: {collection}")
+        
+            return collections
+        except Exception as e:
+            logger.error(f"Error fetching user's collections: {e}")
+            return None
+    
     
     def get_collection_by_id(self, collection_id):
         """Get details of a collection by its ID."""
@@ -294,6 +345,8 @@ class CivitaiAPI:
         except Exception as e:
             logger.error(f"Error fetching tags {image_id}: {e}")
             return []
+
+#endregion CivitaiAPI
 
 def extract_metadata(api, image_data):
     """Extract metadata from image data and related API responses."""
