@@ -25,6 +25,9 @@ class CivitaiAPI:
     
     BASE_URL = "https://civitai.com/api/trpc"
     
+    BROWSING_LEVEL_ALL = 31;
+    
+    
     def __init__(self, api_key=None):
         """Initialize the API client with the provided API key."""
         self.api_key = api_key or config.get('api_key')
@@ -76,7 +79,7 @@ class CivitaiAPI:
             return None
     
     
-    def get_collection_by_id(self, collection_id):
+    def get_collection_by_id(self, collection_id: str) -> Optional[dict]:
         """Get details of a collection by its ID."""
         logger.info(f"Fetching collection with ID: {collection_id}")
         
@@ -103,27 +106,11 @@ class CivitaiAPI:
             logger.error(f"Error fetching collection {collection_id}: {e}")
             return None
     
-    def get_images_in_collection(self, collection_id, cursor=None, filters=None):
-        """Get images in a collection with pagination support and optional filters."""
-        request_data = {
-            "json": {
-                "collectionId": int(collection_id),
-                "period": "AllTime",
-                "sort": "Newest",
-                "browsingLevel": 31,
-                "include": ["cosmetics"],
-                "cursor": cursor,
-                "authed": True
-            }
-        }
-        # Apply filters if provided
-        if filters:
-            request_data["json"].update(filters)
-        if cursor is None:
-            request_data["meta"] = {"values": {"cursor": ["undefined"]}}
+    
+    def get_images_by_request_data(self, request_data: dict) -> dict:
+        """Get images based on custom request data with pagination support."""
         encoded_input = quote(json.dumps(request_data, separators=(',', ':')))
         url = f"{self.BASE_URL}/image.getInfinite?input={encoded_input}"
-        logger.info(f"Fetching images in collection {collection_id}{' with cursor' if cursor else ''} (filters: {filters})")
         logger.debug(f"Request URL: {url}")
         logger.debug(f"Request headers: {self.headers}")
         logger.debug(f"Request data: {request_data}")
@@ -139,16 +126,63 @@ class CivitaiAPI:
                 "nextCursor": next_cursor
             }
         except Exception as e:
-            logger.error(f"Error fetching images from collection {collection_id}: {e}")
+            logger.error(f"Error fetching image information: {e}")
             if 'response' in locals():
                 logger.error(f"Response status: {response.status_code}")
                 logger.error(f"Response content: {response.text[:500]}")
             return {"items": [], "nextCursor": None}
+    
+    
+    def get_images_by_user(self, username: str, cursor: Optional[str] = None, filters: Optional[dict] = None) -> dict:
+        """Get images uploaded by a specific user with pagination support."""
+        request_data = {
+            "json": {
+                "username": username,
+                "period": "AllTime",
+                "sort": "Newest",
+                "browsingLevel": self.BROWSING_LEVEL_ALL,
+                "include": ["cosmetics"],
+                "cursor": cursor,
+                "authed": True
+            }
+        }
+        # Apply filters if provided
+        if filters:
+            request_data["json"].update(filters)
+        if cursor is None:
+            request_data["meta"] = {"values": {"cursor": ["undefined"]}}
+        logger.info(f"Fetching images by user {username}{' with cursor' if cursor else ''}")
+        
+        return self.get_images_by_request_data(request_data)
+    
+    
+    def get_images_in_collection(self, collection_id: str, cursor: Optional[str] = None, filters: Optional[dict] = None) -> dict:
+        """Get images in a collection with pagination support and optional filters."""
+        request_data = {
+            "json": {
+                "collectionId": int(collection_id),
+                "period": "AllTime",
+                "sort": "Newest",
+                "browsingLevel": self.BROWSING_LEVEL_ALL,
+                "include": ["cosmetics"],
+                "cursor": cursor,
+                "authed": True
+            }
+        }
+        # Apply filters if provided
+        if filters:
+            request_data["json"].update(filters)
+        if cursor is None:
+            request_data["meta"] = {"values": {"cursor": ["undefined"]}}
+        logger.info(f"Fetching images in collection {collection_id}{' with cursor' if cursor else ''} (filters: {filters})")
+        
+        return self.get_images_by_request_data(request_data)
+    
 
-    def get_all_images_in_collection(self, collection_id, filters=None):
+    def get_all_images_in_collection(self, collection_id : str, filters: dict = None) -> list[dict]:
         """Get all images in a collection by handling pagination and optional filters."""
         all_images = []
-        cursor = None
+        cursor : Optional[str] = None
         batch_count = 0
         logger.info(f"Starting retrieval of all images from collection {collection_id} (filters: {filters})")
         while True:
@@ -173,7 +207,7 @@ class CivitaiAPI:
         logger.info(f"Retrieved a total of {len(all_images)} images from collection {collection_id}")
         return all_images
     
-    def get_post_by_id(self, post_id):
+    def get_post_by_id(self, post_id: str) -> Optional[dict]:
         """Get details of a post by its ID."""
         logger.info(f"Fetching post with ID: {post_id}")
         
@@ -200,7 +234,7 @@ class CivitaiAPI:
             logger.error(f"Error fetching post {post_id}: {e}")
             return None
     
-    def get_images_in_post(self, post_id, cursor=None):
+    def get_images_in_post(self, post_id: str, cursor: str = None) -> dict:
         """Get images in a post with pagination support."""
         # Create the request data
         request_data = {
@@ -243,7 +277,7 @@ class CivitaiAPI:
             logger.error(f"Error fetching images from post {post_id}: {e}")
             return {"items": [], "nextCursor": None}
     
-    def get_all_images_in_post(self, post_id):
+    def get_all_images_in_post(self, post_id: str) -> list[str]:
         """Get all images in a post by handling pagination."""
         all_images = []
         cursor = None
@@ -264,7 +298,7 @@ class CivitaiAPI:
         logger.info(f"Retrieved a total of {len(all_images)} images from post {post_id}")
         return all_images
     
-    def get_image_details(self, image_id):
+    def get_image_details(self, image_id: str) -> Optional[dict]:
         """Get detailed information about an image or video."""
         logger.info(f"Fetching details for media ID: {image_id}")
         
@@ -291,7 +325,7 @@ class CivitaiAPI:
             logger.error(f"Error fetching image details {image_id}: {e}")
             return None
     
-    def get_image_generation_data(self, image_id):
+    def get_image_generation_data(self, image_id: str) -> Optional[dict]:
         """Get generation data for an image (prompts, models used, etc.)."""
         logger.info(f"Fetching generation data for media ID: {image_id}")
         
@@ -318,7 +352,7 @@ class CivitaiAPI:
             logger.error(f"Error fetching generation data {image_id}: {e}")
             return None
     
-    def get_image_tags(self, image_id):
+    def get_image_tags(self, image_id: str) -> list:
         """Get tags for an image."""
         logger.info(f"Fetching tags for media ID: {image_id}")
         
@@ -348,7 +382,7 @@ class CivitaiAPI:
 
 #endregion CivitaiAPI
 
-def extract_metadata(api, image_data):
+def extract_metadata(api : CivitaiAPI, image_data: dict):
     """Extract metadata from image data and related API responses."""
     image_id = image_data.get("id")
     
@@ -408,7 +442,7 @@ def extract_metadata(api, image_data):
     
     return metadata
 
-def create_collection_metadata(api, collection_id, images_metadata):
+def create_collection_metadata(api : CivitaiAPI, collection_id: str, images_metadata: list):
     """Create a metadata object for a collection."""
     collection = api.get_collection_by_id(collection_id)
     if not collection:

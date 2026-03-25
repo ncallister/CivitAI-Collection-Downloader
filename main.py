@@ -63,7 +63,13 @@ def parse_arguments():
     
     return parser.parse_args()
 
-def process_collection(api, collection_id, dry_run=False, skip_metadata=False, api_key=None, filters=None):
+def process_collection(
+        api : CivitaiAPI, 
+        collection_id : str, 
+        dry_run: bool = False,
+        skip_metadata: bool = False, 
+        api_key: str = None, 
+        filters: dict = None):
     """Process a collection and download its media and metadata."""
     try:
         download_dir = create_download_directory(collection_id)
@@ -118,7 +124,7 @@ def process_collection(api, collection_id, dry_run=False, skip_metadata=False, a
         logging.error(f"Error processing collection {collection_id}: {e}")
         return False
 
-def process_post(api, post_id, dry_run=False, skip_metadata=False, api_key=None):
+def process_post(api: CivitaiAPI, post_id: str, dry_run: bool = False, skip_metadata: bool = False, api_key: str = None):
     post = api.get_post_by_id(post_id)
     if not post:
         logging.error(f"Failed to get post with ID: {post_id}")
