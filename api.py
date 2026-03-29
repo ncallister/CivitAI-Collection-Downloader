@@ -39,6 +39,14 @@ class CivitaiAPI:
         else:
             # Simple authorization header, exactly like the original script
             self.headers = {'Authorization': 'Bearer ' + self.api_key}
+            
+    def get_me(self) :
+        # TODO
+        logger.info("Fetching current user's details")
+        
+    def get_posts_by_user(self, username: str, cursor: Optional[str] = None) :
+        # TODO
+        logger.info(f"Fetching posts for user: {username} with cursor: {cursor}")
     
     
     def get_my_collections(self) -> Optional[list[Collection]]:

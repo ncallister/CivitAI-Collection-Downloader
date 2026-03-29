@@ -11,6 +11,8 @@ from urllib.parse import urlparse
 from civitai_image_grabber.core_download import CivitSingleImageDownloader
 from config import config
 
+from typing import Optional
+
 logger = logging.getLogger(__name__)
 
 # Initialize mimetypes
@@ -62,7 +64,9 @@ def sanitize_filename(filename):
     return filename
 
 
-def create_download_directory(collection_info):
+def create_download_directory(
+        collection_id : Optional[str] = None, 
+        collection_info : Optional[dict] = None):
     """Create a directory for downloading files based on collection info."""
     # Ensure we have a valid download directory
     download_dir = os.path.expanduser(config.get("download_dir"))
@@ -75,14 +79,10 @@ def create_download_directory(collection_info):
     base_dir = Path(download_dir)
 
     # Handle different types of input for collection_info
-    if collection_info is None:
-        # Use ID from command line args as fallback
-        collection_id = "unknown-collection"
-        if len(sys.argv) > 2 and sys.argv[1] in ["-c", "--collection"]:
-            collection_id = sys.argv[2]
-        logger.warning(f"No collection info available, using ID: {collection_id}")
-        download_dir = base_dir / str(collection_id)
-    elif isinstance(collection_info, dict) and "collection" in collection_info:
+    if collection_id:
+        # the collection ID was provided
+        download_dir = base_dir / "Collections" / str(collection_id)
+    elif collection_info and "collection" in collection_info:
         # Full collection object from API
         collection_name = collection_info.get("collection", {}).get("name")
         collection_id = collection_info.get("collection", {}).get("id")
@@ -93,11 +93,14 @@ def create_download_directory(collection_info):
         else:
             dir_name = f"{collection_id}"
 
-        download_dir = base_dir / dir_name
-    else:
-        # Assume collection_info is just the ID
-        collection_id = collection_info
-        download_dir = base_dir / str(collection_id)
+        download_dir = base_dir / "Collections" / dir_name
+    else :
+        # Use ID from command line args as fallback
+        collection_id = "unknown-collection"
+        if len(sys.argv) > 2 and sys.argv[1] in ["-c", "--collection"]:
+            collection_id = sys.argv[2]
+        logger.warning(f"No collection info available, using ID: {collection_id}")
+        download_dir = base_dir / "Collections" / str(collection_id)
 
     # Create the directory
     download_dir.mkdir(parents=True, exist_ok=True)

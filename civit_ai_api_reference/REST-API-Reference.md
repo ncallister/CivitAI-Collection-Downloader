@@ -266,6 +266,104 @@ Response:
 TODO: collection.getById
 
 
+### GET /api/trpc/post.getInfinite
+
+Request example:
+
+~~~
+GET
+	https://civitai.com/api/trpc/post.getInfinite?input={"json":{"browsingLevel":24,"period":"AllTime","periodMode":"published","sort":"Newest","username":"<username>","followed":false,"draftOnly":false,"pending":true,"include":["cosmetics"],"excludedTagIds":[],"disablePoi":true,"disableMinor":true,"cursor":null,"authed":true},"meta":{"values":{"cursor":["undefined"]}}}
+~~~
+
+~~~json
+{
+	"result": {
+		"data": {
+			"json": {
+				"nextCursor": null,
+				"items": [
+					{
+						"id": <post_id>,
+						"nsfwLevel": <nsfw_level>,
+						"title": null,
+						"publishedAt": "2026-02-27T06:27:05.571Z",
+						"modelVersionId": null,
+						"collectionId": null,
+						"cursorId": "2026-02-27T06:27:05.571Z",
+						"imageCount": 10,
+						"user": {
+							"id": <user_id>,
+							"username": "<user_name>",
+							"image": null,
+							"deletedAt": null,
+							"cosmetics": [],
+							"profilePicture": null
+						},
+						"stats": {
+							"postId": <post_id>,
+							"commentCount": 0,
+							"likeCount": 2,
+							"dislikeCount": 0,
+							"heartCount": 0,
+							"laughCount": 0,
+							"cryCount": 0,
+							"collectedCount": 1
+						},
+						"images": [
+							{
+								"id": <image_id>,
+								"userId": <user_id>,
+								"name": "<some_hash>.jpeg",
+								"url": "<url_id>",
+								"nsfwLevel": <nsfw_level>,
+								"width": 832,
+								"height": 1216,
+								"hash": "<hash>",
+								"type": "image",
+								"metadata": {
+									"hash": "<hash>",
+									"size": 146357,
+									"width": 832,
+									"height": 1216
+								},
+								"createdAt": "2026-02-27T06:27:01.594Z",
+								"postId": <post_id>,
+								"hasMeta": true,
+								"hasPositivePrompt": true,
+								"onSite": true,
+								"remixOfId": null,
+								"minor": false,
+								"poi": false,
+								"tagIds": [
+									1,2,3
+								]
+							}
+						],
+						"cosmetic": null
+					}
+				]
+			},
+			"meta": {
+				"values": {
+					"nextCursor": [
+						"undefined"
+					],
+					"items.0.publishedAt": [
+						"Date"
+					],
+					"items.0.cursorId": [
+						"Date"
+					],
+					"items.0.images.0.createdAt": [
+						"Date"
+					]
+				}
+			}
+		}
+	}
+}
+~~~
+
 
 # Notes
 - The download url uses a `content-disposition` header to set the filename correctly. Be sure to enable that header when fetching the download.

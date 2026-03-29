@@ -55,6 +55,7 @@ def parse_arguments():
     group = parser.add_mutually_exclusive_group(required=True)
     group.add_argument("-c", "--collection", type=str, nargs='+', help="Collection ID(s) to download. Can specify multiple IDs.")
     group.add_argument("-p", "--post", type=str, nargs='+', help="Post ID(s) to download. Can specify multiple IDs.")
+    group.add_argument("-a", "--all", type=str, nargs='+', help="Perform a complete backup of the user's images.")
     parser.add_argument("-o", "--output", type=str, help="Override default download location")
     parser.add_argument("-v", "--verbose", action="store_true", help="Enable verbose output")
     parser.add_argument("--no-metadata", action="store_true", help="Skip metadata generation")
@@ -183,6 +184,41 @@ def process_post(api: CivitaiAPI, post_id: str, dry_run: bool = False, skip_meta
     logging.info(f"Successfully downloaded {len(downloaded_items)} of {len(media_items)} items from post {post_id}")
     return True
 
+def download_all_images(api: CivitaiAPI, api_key: str, dry_run: bool = False, skip_metadata: bool = False):
+    """Download all images from the user's collections and posts."""
+    try:
+        me = api.get_me()
+        
+        collections = api.get_my_collections()
+        posts = api.get_posts_by_user(me.get("username")) if me else []
+
+        logging.info(f"Found {len(collections)} collections and {len(posts)} posts for the user")
+
+        total_media = 0
+        successful_downloads = 0
+
+        for collection in collections:
+            collection_id = collection.get("id")
+            if collection_id:
+                logging.info(f"Processing collection: {collection_id}")
+                if process_collection(api, collection_id, dry_run, skip_metadata, api_key):
+                    successful_downloads += 1
+                total_media += 1
+
+        for post in posts:
+            post_id = post.get("id")
+            if post_id:
+                logging.info(f"Processing post: {post_id}")
+                if process_post(api, post_id, dry_run, skip_metadata, api_key):
+                    successful_downloads += 1
+                total_media += 1
+
+        logging.info(f"Completed processing. Successfully downloaded {successful_downloads} out of {total_media} items.")
+        return successful_downloads == total_media
+    except Exception as e:
+        logging.error(f"Error during complete backup: {e}")
+        return False
+
 def main():
     """Main function to run the CivitAI downloader."""
     # Parse command line arguments
@@ -228,6 +264,21 @@ def main():
                 logger.info(f"Processing post: {post_id}")
                 post_success = process_post(api, post_id, args.dry_run, args.no_metadata, api_key)
                 success = success and post_success  # Only stays True if all succeed
+                
+        elif args.all :
+            logger.info("Performing complete backup of current user's images")
+            me = api.get_me()
+            if not me :
+                logger.error("Failed to fetch current user's details, please provide a valid API key")
+                success = False
+                return success
+
+            collections = api.get_my_collections()
+            posts = api.get_posts_by_user(me.get("username")) if me else []
+            # This is a placeholder for the actual implementation of the "all" option
+            # You would need to implement a method in the API class to fetch all collections/posts and iterate through them
+            logger.warning("The --all option is not yet implemented. Please specify collections or posts to download.")
+            success = False
     
     except KeyboardInterrupt:
         logger.info("Download interrupted by user")
